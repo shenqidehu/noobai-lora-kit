@@ -79,12 +79,15 @@ EXTRA="${EXTRA:-}"
 # MODEL_ROOT：底模根目录。01_oneclick.sh 的方案下是 /home/aistudio/models，
 # 00_setup.sh 的方案下是 ./models（相对 SD_DIR）。
 MODEL_ROOT="${MODEL_ROOT:-models}"
+# SD_SCRIPTS：kohya sd-scripts 的位置。默认 ./sd-scripts（相对 SD_DIR），
+# 95_comfyui_adapter.sh 会通过 env.sh 指到 /home/aistudio/sd-scripts。
+SD_SCRIPTS="${SD_SCRIPTS:-sd-scripts}"
 
 case "$MODE" in
-  sd15)  MODEL_DIR="$MODEL_ROOT/sd15";  TRAINER="sd-scripts/train_network.py";      VPRED_FLAG="" ;;
-  sdxl)  MODEL_DIR="$MODEL_ROOT/sdxl";  TRAINER="sd-scripts/sdxl_train_network.py"; VPRED_FLAG="" ;;
-  noob)  MODEL_DIR="$MODEL_ROOT/noob";  TRAINER="sd-scripts/sdxl_train_network.py"; VPRED_FLAG="" ;;
-  noobv) MODEL_DIR="$MODEL_ROOT/noobv"; TRAINER="sd-scripts/sdxl_train_network.py"; VPRED_FLAG="--v_parameterization" ;;
+  sd15)  MODEL_DIR="$MODEL_ROOT/sd15";  TRAINER="$SD_SCRIPTS/train_network.py";      VPRED_FLAG="" ;;
+  sdxl)  MODEL_DIR="$MODEL_ROOT/sdxl";  TRAINER="$SD_SCRIPTS/sdxl_train_network.py"; VPRED_FLAG="" ;;
+  noob)  MODEL_DIR="$MODEL_ROOT/noob";  TRAINER="$SD_SCRIPTS/sdxl_train_network.py"; VPRED_FLAG="" ;;
+  noobv) MODEL_DIR="$MODEL_ROOT/noobv"; TRAINER="$SD_SCRIPTS/sdxl_train_network.py"; VPRED_FLAG="--v_parameterization" ;;
   *) echo "[FAIL] 未知 mode: $MODE（可选 sd15|sdxl|noob|noobv）" >&2; exit 2 ;;
 esac
 
