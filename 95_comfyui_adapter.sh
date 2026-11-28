@@ -99,6 +99,22 @@ add_py() {
   [ -n "${1:-}" ] && { [ -e "$1" ] || command -v "$1" >/dev/null 2>&1; } && PY_CANDIDATES+=("$1")
 }
 
+# 3.0 最可靠：ComfyUI 正在跑的话，直接问内核它用的是哪个解释器
+RUNNING_INFO=""
+if command -v pgrep >/dev/null 2>&1; then
+  for pid in $(pgrep -f "main\.py" 2>/dev/null | head -5); do
+    exe=$(readlink -f "/proc/$pid/exe" 2>/dev/null)
+    cwd=$(readlink -f "/proc/$pid/cwd" 2>/dev/null)
+    if [ -n "$exe" ]; then
+      echo "  运行中的 ComfyUI: PID $pid  cwd=$cwd"
+      echo "                    exe=$exe"
+      RUNNING_INFO="$exe"
+      add_py "$exe"
+    fi
+  done
+fi
+[ -z "$RUNNING_INFO" ] && echo "  没有正在运行的 main.py 进程（UI 停了也没关系，下面继续扫目录）"
+
 # 3.1 PATH 里的
 add_py "$(command -v python3 2>/dev/null)"
 add_py "$(command -v python 2>/dev/null)"
@@ -130,10 +146,17 @@ if [ -n "$COMFY" ]; then
   )
 fi
 
-# 3.5 兜底：扫 $ROOT 下所有 */bin/python*（跳过 data 数据集目录，那里动辄几万个文件）
+# 3.5 数据集挂载目录里的便携环境（ComfyUI 部署包常把整个 python 塞进数据集）
+if [ -d "$ROOT/data" ]; then
+  while IFS= read -r p; do add_py "$p"; done < <(
+    find "$ROOT/data" -maxdepth 5 -path "*/bin/python3*" \( -type f -o -type l \) 2>/dev/null | head -20
+  )
+fi
+
+# 3.6 兜底：扫 $ROOT 下所有 */bin/python*（跳过 .cache）
 while IFS= read -r p; do add_py "$p"; done < <(
   find "$ROOT" -maxdepth 5 -path "*/bin/python3*" \( -type f -o -type l \) \
-    -not -path "*/data/*" -not -path "*/.cache/*" 2>/dev/null | head -20
+    -not -path "*/.cache/*" 2>/dev/null | head -20
 )
 
 # 去重
@@ -161,6 +184,14 @@ done
 if [ -n "$GOOD_PY" ]; then
   ok "python: $GOOD_PY"
   echo "  torch : $TORCH_INFO"
+  case "$GOOD_PY" in
+    "$COMFY"*|"$ROOT"/data/*)
+      warn "这个 python 属于 ComfyUI / 数据集 —— 往里装 sd-scripts 依赖有可能影响 ComfyUI"
+      echo "  更保险的做法：用它建一个继承 site-packages 的 venv"
+      echo "    $GOOD_PY -m venv --system-site-packages $ROOT/venv-sd"
+      echo "    source $ROOT/venv-sd/bin/activate && bash $0 --install"
+      ;;
+  esac
 else
   warn "没有任何 python 能 import torch"
   echo "  逐个尝试结果："
