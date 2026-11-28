@@ -1,0 +1,8 @@
+# dsh-sdxl-kit —— DSH bundle patch
+#
+# 安装脚本（install.mjs）会把这里的 name 改成本机绝对 file:// 路径，
+# 并在 profiles/<profile>/node_modules 里建一个 junction 指向本目录，
+# 保证 Host 半侧与 client bundle 都能被解析到。
+- insert:
+    - id: dsh-sdxl-kit
+      name: 'dsh-sdxl-kit'

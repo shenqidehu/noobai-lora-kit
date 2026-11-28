@@ -1,0 +1,54 @@
+{
+  "name": "dsh-sdxl-kit",
+  "version": "0.1.0",
+  "description": "SDXL / NoobAI LoRA 工坊：出图参数台、训练参数台、破甲预设、命令生成与本地环境探测，把 noobai-lora-kit 的脚本串成一条可复制的流水线。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "sdxl",
+    "noobai",
+    "lora",
+    "stable-diffusion",
+    "ai-studio"
+  ],
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "install.mjs",
+    "uninstall.mjs",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check client.js",
+    "install:plugin": "node install.mjs",
+    "uninstall:plugin": "node uninstall.mjs"
+  },
+  "license": "MIT",
+  "private": true,
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

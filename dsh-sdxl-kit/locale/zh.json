@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "SDXL LoRA 工坊",
+    "description": "出图 / 训练参数台，破甲预设，命令生成与本地环境探测。把 noobai-lora-kit 的 5 个脚本串成一条可直接粘贴到 AI Studio 的流水线。",
+    "detail": "docs/DETAIL.md"
+  }
+}

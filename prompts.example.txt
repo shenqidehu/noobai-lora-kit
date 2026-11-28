@@ -1,0 +1,9 @@
+# 每行一条 prompt，空行与 # 开头会被 40_generate.py 忽略
+# 触发词（这里是 mystyle）必须放第一个，否则 LoRA 权重学不进去
+mystyle, 1girl, solo, cherry blossoms, very awa, masterpiece
+mystyle, 1girl, solo, night city, rain, cinematic lighting, very awa, masterpiece
+mystyle, 1boy, upper body, school uniform, classroom, very awa, masterpiece
+
+# ---- 破甲示例（配合 --unlock / --rating explicit）----
+# rating: explicit, mystyle, 1girl, solo, completely nude, uncensored, looking at viewer
+# rating: explicit, mystyle, 1girl, solo, topless, upper body, indoors, soft lighting

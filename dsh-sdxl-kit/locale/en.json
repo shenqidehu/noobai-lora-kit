@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "SDXL LoRA Workshop",
+    "description": "Generation / training parameter console with an uncensored preset, command builder and local environment probe for the noobai-lora-kit scripts.",
+    "detail": "docs/DETAIL.md"
+  }
+}
