@@ -47,6 +47,16 @@ run()  { if [ "$DRY_RUN" = "1" ]; then printf '  [DRY] %s\n' "$*"; else "$@"; fi
 
 export HF_ENDPOINT
 
+# 装到哪：venv 里就装 venv（91_venv_escape.sh 模式），否则装到 external-libraries
+if [ -n "${VIRTUAL_ENV:-}" ]; then
+  PIP_ARGS=()
+  echo "  安装目标   当前 venv（$VIRTUAL_ENV）"
+else
+  PIP_ARGS=(--target "$LIBS")
+  echo "  安装目标   $LIBS"
+fi
+if [ "${#PIP_ARGS[@]}" -gt 0 ]; then PIP_DESC="--target $LIBS"; else PIP_DESC=""; fi
+
 # -----------------------------------------------------------------------------
 # 0. 预检
 # -----------------------------------------------------------------------------
@@ -59,6 +69,22 @@ echo "  dry-run    $DRY_RUN"
 
 command -v "$PY" >/dev/null 2>&1 || die "找不到 $PY"
 "$PY" -V | sed 's/^/  /'
+
+# ---- 平台拦截检测：AI Studio 的 Paddle 镜像会拦住 import torch --------------
+if [ "${ESCAPED:-0}" != "1" ]; then
+  TORCH_ERR=$("$PY" -c "import torch" 2>&1 || true)
+  if printf '%s' "$TORCH_ERR" | grep -qi "PaddlePaddle\|system compatibility"; then
+    warn "检测到 AI Studio Paddle 镜像拦截 import torch："
+    printf '%s\n' "$TORCH_ERR" | head -3 | sed 's/^/    /'
+    if [ -f "$(dirname "$0")/91_venv_escape.sh" ]; then
+      log "自动改用 venv 方案（91_venv_escape.sh），它会绕开拦截后回来继续"
+      bash "$(dirname "$0")/91_venv_escape.sh"
+      exit $?
+    else
+      die "需要 91_venv_escape.sh 来绕开拦截，但同目录下没有它"
+    fi
+  fi
+fi
 
 GPU_OK=0
 if command -v nvidia-smi >/dev/null 2>&1; then
@@ -99,9 +125,9 @@ elif "$PY" -c 'import torch' >/dev/null 2>&1; then
 else
   log "torch ${TORCH_VER}+${CUDA_TAG} -> $LIBS"
   if [ "$DRY_RUN" = "1" ]; then
-    echo "  [DRY] pip install --target $LIBS torch==${TORCH_VER} torchvision==${TORCHVISION_VER} --index-url https://download.pytorch.org/whl/${CUDA_TAG}"
+    echo "  [DRY] pip install $PIP_DESC torch==${TORCH_VER} torchvision==${TORCHVISION_VER} --index-url https://download.pytorch.org/whl/${CUDA_TAG}"
   else
-    pip install -q --target "$LIBS" "torch==${TORCH_VER}" "torchvision==${TORCHVISION_VER}" \
+    pip install -q ${PIP_ARGS[@]+"${PIP_ARGS[@]}"} "torch==${TORCH_VER}" "torchvision==${TORCHVISION_VER}" \
       --index-url "https://download.pytorch.org/whl/${CUDA_TAG}" \
       || die "torch 安装失败：网络或 CUDA_TAG 不对（V100 用 cu121）"
     TORCH_IN_LIBS=1
@@ -146,9 +172,9 @@ fi
 if [ "${#MISSING[@]}" -gt 0 ]; then
   echo "  -> ${MISSING[*]}"
   if [ "$DRY_RUN" = "1" ]; then
-    echo "  [DRY] pip install --target $LIBS $(printf '%q ' "${MISSING[@]}")-i $PIP_INDEX"
+    echo "  [DRY] pip install $PIP_DESC $(printf '%q ' "${MISSING[@]}")-i $PIP_INDEX"
   else
-    pip install -q --upgrade --target "$LIBS" "${MISSING[@]}" -i "$PIP_INDEX" \
+    pip install -q --upgrade ${PIP_ARGS[@]+"${PIP_ARGS[@]}"} "${MISSING[@]}" -i "$PIP_INDEX" \
       || warn "有包没装上，稍后手动：pip install --target $LIBS <包名> -i $PIP_INDEX"
   fi
 else
@@ -169,9 +195,9 @@ fi
 if [ -f "$SD_SCRIPTS/requirements.txt" ]; then
   log "sd-scripts 依赖"
   if [ "$DRY_RUN" = "1" ]; then
-    echo "  [DRY] pip install --target $LIBS -r $SD_SCRIPTS/requirements.txt -i $PIP_INDEX"
+    echo "  [DRY] pip install $PIP_DESC -r $SD_SCRIPTS/requirements.txt -i $PIP_INDEX"
   else
-    pip install -q --upgrade --target "$LIBS" -r "$SD_SCRIPTS/requirements.txt" -i "$PIP_INDEX" \
+    pip install -q --upgrade ${PIP_ARGS[@]+"${PIP_ARGS[@]}"} -r "$SD_SCRIPTS/requirements.txt" -i "$PIP_INDEX" \
       || warn "requirements 部分失败，训练前跑一次自检"
   fi
 fi

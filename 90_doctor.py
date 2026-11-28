@@ -126,6 +126,7 @@ def main(argv=None) -> int:
     say("第 3 层 · torch 能不能用 CUDA")
     torch_ok = False
     torch_info = {}
+    paddle_blocked = False
     try:
         import torch
         torch_ok = bool(torch.cuda.is_available())
@@ -147,8 +148,16 @@ def main(argv=None) -> int:
             if torch.version.cuda is None:
                 say("     这个 torch 是 CPU 版（编译时没带 CUDA）")
     except Exception as exc:  # noqa: BLE001
-        say(f"  {NO} import torch 失败：{type(exc).__name__}: {exc}")
-        torch_info = {"error": str(exc)[:300]}
+        msg = str(exc)
+        if "PaddlePaddle" in msg or "system compatibility" in msg:
+            paddle_blocked = True
+            say(f"  {NO} 被平台拦截：{msg[:200]}")
+            say("     这是 AI Studio Paddle 镜像的 import 拦截，跟显卡无关")
+            say("     解法：建干净 venv 绕开（bash 91_venv_escape.sh）")
+            torch_info = {"blocked_by_paddle": True, "message": msg[:300]}
+        else:
+            say(f"  {NO} import torch 失败：{type(exc).__name__}: {exc}")
+            torch_info = {"error": msg[:300]}
     report["layers"]["torch"] = torch_info
 
     # ---------------- 第 4 层 ----------------
@@ -184,6 +193,17 @@ def main(argv=None) -> int:
         say("")
         say("     下一步： bash 01_oneclick.sh")
         code = 0
+    elif paddle_blocked:
+        report["verdict"] = "Paddle 镜像拦截 import torch"
+        say(f"  {NO} 平台不让 import torch（报的是 PaddlePaddle 兼容提示）")
+        say("     这不是显卡问题，也不是没装 torch。解法是建干净 venv：")
+        say("")
+        say("       bash 91_venv_escape.sh")
+        say("       source /home/aistudio/env.sh")
+        say("")
+        say("     venv 的 sys.path 里没有系统 site-packages，拦截器加载不到就失效。")
+        report["fix"] = ["bash 91_venv_escape.sh", "source /home/aistudio/env.sh"]
+        code = 4
     elif devs or smi_out:
         report["verdict"] = "有 GPU 设备但 torch 看不到"
         say(f"  {WARN} 容器里有 GPU，但 torch 用不了")

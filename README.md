@@ -17,6 +17,7 @@
 50_server.py     AI Studio 端常驻 HTTP API（pipeline 常驻显存，出图不再重载 6.5GB）
 60_baidu_api.py  百度云文生图客户端：千帆 v2 / 文心一格 v1 / 任意自定义 HTTP
 90_doctor.py     环境体检：kernel / GPU 设备 / nvidia-smi / torch / 显存 五层逐级判断
+91_venv_escape.sh 绕开 Paddle 镜像对 import torch 的拦截（建干净 venv）
 notebook_cells.md Notebook 单元格版（照着粘，含六个平台坑）
 UPLOAD.md        五种上传方式详解：分流表、命令、坑表
 dsh-sdxl-kit/    DSH 插件：参数台 + 命令生成 + 云端直连 + 主机探测
@@ -406,6 +407,8 @@ python 60_baidu_api.py --provider custom --url http://127.0.0.1:7860/v1/generate
 | 14 | 素材短边 <768 | SDXL 吃不动，会糊。换素材或退回 `sd15` 模式 |
 | 15 | 出图有马赛克 | 素材自带 `censored`。负向必须显式压，开 `--unlock` |
 | 16 | 负向写了 nude 还是裸的 | 负向别写 `nude`，写具体服装件；`nude` 进负向会把构图推向穿衣服 |
+| 17 | `import torch` 报 `Cannot run import torch ... PaddlePaddle` | AI Studio 的 Paddle 镜像拦截了 torch。跑 `bash 91_venv_escape.sh` 建干净 venv 绕开；`01_oneclick.sh` 已能自动检测并切换 |
+| 18 | `01_oneclick.sh` 装完 `import torch` 仍失败 | 装到了 `external-libraries`，但拦截器在系统层。改用 venv 模式（`91_venv_escape.sh`），venv 的 `sys.path` 不含系统 site-packages |
 
 ---
 

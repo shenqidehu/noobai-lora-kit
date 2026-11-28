@@ -73,6 +73,10 @@ CELLS = [
 **成功的样子**：最后打印一堆 `ok`，并且出现 `安装完成`。
 
 **中途断网**：再跑一次这一格，会断点续传，不会从头再来。
+
+> **如果看到 `Cannot run import torch ... PaddlePaddle`**：
+> 那是 AI Studio 的 Paddle 镜像在拦 torch，不是显卡问题。
+> 这一格会自动检测到并改用 venv 方案（`91_venv_escape.sh`），你不用管，让它跑完就行。
 """),
     code(f"""
 %%bash
