@@ -23,6 +23,7 @@ ROOT="${ROOT:-/home/aistudio}"
 SD_DIR="${SD_DIR:-$ROOT/sd}"
 SD_SCRIPTS="${SD_SCRIPTS:-$ROOT/sd-scripts}"
 MODEL_ROOT="${MODEL_ROOT:-$ROOT/models}"
+PY_OVERRIDE="${PY:-}"
 PIP_INDEX="${PIP_INDEX:-https://pypi.tuna.tsinghua.edu.cn/simple}"
 
 DO_INSTALL=0
@@ -40,6 +41,7 @@ for a in "$@"; do
     --link-lora) DO_LINK_LORA=1 ;;
     --all) DO_ALL=1 ;;
     --dry-run) DRY=1 ;;
+    --python) shift; PY_OVERRIDE="${1:-}" ;;
     -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   esac
 done
@@ -114,6 +116,12 @@ if command -v pgrep >/dev/null 2>&1; then
   done
 fi
 [ -z "$RUNNING_INFO" ] && echo "  没有正在运行的 main.py 进程（UI 停了也没关系，下面继续扫目录）"
+
+# 3.0a 用户显式指定的优先（PY=xxx 或 --python xxx）
+if [ -n "$PY_OVERRIDE" ]; then
+  echo "  使用显式指定的解释器：$PY_OVERRIDE"
+  add_py "$PY_OVERRIDE"
+fi
 
 # 3.1 PATH 里的
 add_py "$(command -v python3 2>/dev/null)"
