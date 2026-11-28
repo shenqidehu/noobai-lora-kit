@@ -1,0 +1,12 @@
+# 保证 Linux 侧拿到的 .sh / .py 一定是 LF，避免 $'\r': command not found
+* text=auto eol=lf
+
+# Windows 专属脚本用 CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+# 二进制 / 成品
+*.zip binary
+*.png binary
+*.safetensors binary
+*.ipynb text eol=lf

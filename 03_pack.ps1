@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   把 noobai-lora-kit 打成可上传的 zip。
 
