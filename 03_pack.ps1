@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   把 noobai-lora-kit 打成可上传的 zip。
 
@@ -23,7 +23,8 @@ $scriptFiles = @(
   '00_setup.sh', '01_oneclick.sh', '02_check_persist.sh',
   '10_dataset.py', '20_train_lora.sh', '30_infer.py', '40_generate.py',
   '50_server.py', '60_baidu_api.py',
-  'prompts.example.txt', 'README.md', 'notebook_cells.md', 'UPLOAD.md'
+  'prompts.example.txt', 'README.md', 'notebook_cells.md', 'UPLOAD.md',
+  '零基础一键.ipynb', '零基础指南.md'
 )
 $extraDirs = @('dsh-sdxl-kit', 'tools')
 $allowedExt = @('.js', '.mjs', '.json', '.yml', '.md', '.svg', '.py')

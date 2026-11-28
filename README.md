@@ -4,6 +4,8 @@
 外加一个 DSH 插件面板负责参数与命令生成。
 
 ```
+零基础一键.ipynb  零基础版：一个 Notebook，一路 Shift+Enter 就能跑完
+零基础指南.md     零基础版配套说明：每步要等多久、看到什么算成功、名词解释
 00_setup.sh      一次性环境（venv 方案）：venv + torch + sd-scripts + diffusers + 底模
 01_oneclick.sh   一次性环境（平台官方 external-libraries 方案，推荐）
 02_check_persist.sh 验证 external-libraries 是否真的持久化（重启前后各跑一次）
