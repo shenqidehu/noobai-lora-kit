@@ -179,7 +179,7 @@ fi
 # -----------------------------------------------------------------------------
 ARGS=(
   --pretrained_model_name_or_path "$BASE"
-  --train_data_dir "$DATA_DIR"
+  --train_data_dir "$(dirname "$DATA_DIR")"
   --output_dir output
   --output_name "$NAME"
   --save_model_as safetensors
