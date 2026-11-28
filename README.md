@@ -11,6 +11,7 @@
 02_check_persist.sh 验证 external-libraries 是否真的持久化（重启前后各跑一次）
 03_pack.ps1      本地打包成 zip（带 SHA256 校验，Windows）
 10_dataset.py    数据体检 / 重命名 / 建 sd-scripts 目录 / 补 caption
+11_fix_captions.py 检查并规范化 caption（编码、下划线、全角标点、触发词位置）
 20_train_lora.sh 训练入口：sd15 | sdxl | noob | noobv（含破甲相关默认值）
 30_infer.py      单张验证：单文件 ckpt / v-pred / LoRA / 破甲负向
 40_generate.py   批量出图：seed 网格 + hires fix + Lanczos + PNG 元数据
