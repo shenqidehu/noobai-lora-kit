@@ -18,6 +18,8 @@
 60_baidu_api.py  百度云文生图客户端：千帆 v2 / 文心一格 v1 / 任意自定义 HTTP
 90_doctor.py     环境体检：kernel / GPU 设备 / nvidia-smi / torch / 显存 五层逐级判断
 91_venv_escape.sh 绕开 Paddle 镜像对 import torch 的拦截（建干净 venv）
+93_parallel_download.py 多线程分段下载（16 线程 + 断点续传，专治 6.5GB 底模下不动）
+94_mount_model.sh 把上传/挂载进来的底模落位到 models/ 并校验 safetensors 头
 notebook_cells.md Notebook 单元格版（照着粘，含六个平台坑）
 UPLOAD.md        五种上传方式详解：分流表、命令、坑表
 dsh-sdxl-kit/    DSH 插件：参数台 + 命令生成 + 云端直连 + 主机探测

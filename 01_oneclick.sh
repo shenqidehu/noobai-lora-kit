@@ -207,6 +207,8 @@ fi
 # -----------------------------------------------------------------------------
 download_model() {
   local repo="$1" dest="$2"
+  local here
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   run mkdir -p "$dest"
   if [ "$DRY_RUN" != "1" ] && compgen -G "$dest/*.safetensors" >/dev/null 2>&1; then
     echo "  已存在 $dest/*.safetensors，跳过"
@@ -214,9 +216,51 @@ download_model() {
   fi
   log "下载 $repo -> $dest（约 6.5GB）"
   if [ "$DRY_RUN" = "1" ]; then
-    echo "  [DRY] snapshot_download('$repo', local_dir='$dest')"
+    echo "  [DRY] 多线程：93_parallel_download.py --url <resolve> --out $dest/xxx.safetensors"
+    echo "  [DRY] 回退：  snapshot_download('$repo', local_dir='$dest')"
     return 0
   fi
+
+  # ---- 优先：多线程分段下载（16 线程，断了重跑接着下）----
+  if [ "${PARALLEL:-1}" != "0" ] && [ -f "$here/93_parallel_download.py" ]; then
+    log "用多线程下载器（PARALLEL=0 可关，THREADS=${THREADS:-16}）"
+    local pairs
+    pairs=$("$PY" - "$repo" "$dest" <<'PY' 2>/dev/null || true
+import json, sys, urllib.request
+repo, dest = sys.argv[1], sys.argv[2]
+api = f"https://hf-mirror.com/api/models/{repo}"
+try:
+    with urllib.request.urlopen(api, timeout=30) as r:
+        data = json.loads(r.read().decode())
+except Exception:
+    sys.exit(0)
+for item in data.get("siblings", []):
+    name = item.get("rfilename", "")
+    if name.endswith(".safetensors"):
+        base = name.split("/")[-1]
+        print(f"https://hf-mirror.com/{repo}/resolve/main/{name}\t{dest}/{base}")
+PY
+)
+    if [ -n "$pairs" ]; then
+      local failed=0
+      while IFS=$'\t' read -r url out; do
+        [ -z "$url" ] && continue
+        echo "  -> $(basename "$out")"
+        if ! "$PY" "$here/93_parallel_download.py" --url "$url" --out "$out" \
+             --threads "${THREADS:-16}" --insecure; then
+          failed=1
+          break
+        fi
+      done <<< "$pairs"
+      if [ "$failed" = "0" ] && compgen -G "$dest/*.safetensors" >/dev/null 2>&1; then
+        echo "  多线程下载完成"
+        return 0
+      fi
+      warn "多线程下载没成功，回退到 huggingface_hub"
+    fi
+  fi
+
+  # ---- 回退：huggingface_hub ----
   PYTHONPATH="$LIBS:${PYTHONPATH:-}" "$PY" - "$repo" "$dest" <<'PY' || warn "下载中断，重跑本脚本会续传"
 import sys
 from huggingface_hub import snapshot_download

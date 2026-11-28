@@ -193,6 +193,116 @@ unzip -o kit.zip -d /home/aistudio/sd
 
 ---
 
+## 底模怎么弄进来（6.5GB 的专门处理）
+
+**别用网页文件面板传 6.5GB** —— 会断，而且上行带宽通常比算力机下行慢。
+
+三条路，按「先试哪个」排序：
+
+| 路 | 耗时 | 前提 | 适合谁 |
+|---|---|---|---|
+| A 算力机直连 + 多线程 | 10~40 分钟 | 算力机能连 hf-mirror | **先试这个**，多数情况够用 |
+| B 本地下载 → 数据集上传 → 挂载 | 20~60 分钟 | 本地上行 ≥ 20Mbps | A 实在慢的时候 |
+| C ModelScope / 网盘直链 | 看源 | 有账号 | 备选 |
+
+### A · 算力机上多线程直下（推荐）
+
+先开 HF 官方加速器：
+
+```bash
+pip install -U hf_transfer
+export HF_HUB_ENABLE_HF_TRANSFER=1
+export HF_ENDPOINT=https://hf-mirror.com
+huggingface-cli download Laxhar/noobai-XL-1.1 \
+  --local-dir /home/aistudio/models/noob --include "*.safetensors"
+```
+
+还是慢就上分段下载（16 线程，断点续传）：
+
+```bash
+cd /home/aistudio/sd
+
+# 1) 先看仓库里到底叫什么文件名
+python 93_parallel_download.py --list "https://hf-mirror.com/api/models/Laxhar/noobai-XL-1.1"
+
+# 2) 按上一步打印的名字下（文件名以实际为准）
+python 93_parallel_download.py \
+  --url "https://hf-mirror.com/Laxhar/noobai-XL-1.1/resolve/main/noobaiXLNAIXL_epsilonPred11Version.safetensors" \
+  --out /home/aistudio/models/noob/noobai-xl-1.1.safetensors \
+  --threads 16
+```
+
+断了直接重跑，已完成的分片会跳过，只补没下完的。
+
+### B · 本地下载 → 数据集 → 挂载 → 落位
+
+**① 本地下载**（Windows，走镜像）
+
+```powershell
+$env:HF_ENDPOINT = "https://hf-mirror.com"
+pip install -U huggingface_hub hf_transfer
+$env:HF_HUB_ENABLE_HF_TRANSFER = "1"
+huggingface-cli download Laxhar/noobai-XL-1.1 --local-dir D:\models\noob --include "*.safetensors"
+```
+
+慢的话用同一个多线程脚本（本地也能跑）：
+
+```powershell
+python 93_parallel_download.py --url "https://hf-mirror.com/.../resolve/main/xxx.safetensors" --out D:\models\noob\noobai.safetensors --threads 16
+```
+
+**② 上传到数据集**
+
+AI Studio 顶部「数据集」→ 新建 → 上传那个 `.safetensors`（或打成 zip）。
+单文件太大传不上就分卷：
+
+```powershell
+# 6.5GB 切成 2GB 一块
+& "C:\Program Files\7-Zip\7z.exe" a -v2000m noob.7z D:\models\noob\*.safetensors
+```
+
+**③ 项目里挂载数据集**，文件出现在 `/home/aistudio/data/dataXXXXX/`。
+
+**④ 落位 + 校验**
+
+```bash
+cd /home/aistudio/sd
+bash 94_mount_model.sh                 # 自动扫描、校验 safetensors 头、软链到 models/
+# 或
+bash 94_mount_model.sh --copy          # 复制一份，不依赖数据集挂载
+bash 94_mount_model.sh --dry-run       # 只看扫到什么
+```
+
+它会做三件事：找 >1GB 的模型文件 → 校验文件头（防止下了一半）→ 按文件名分到 `models/noob` 或 `models/noobv`。
+
+**软链 vs 复制**：默认软链（省 6.5GB 空间，`/data` 重启后仍在）；如果你会「卸载数据集」，用 `--copy`。
+
+### C · ModelScope / 网盘直链
+
+```bash
+pip install modelscope
+modelscope download --model <ModelScope 上的同名仓库> --local_dir /home/aistudio/models/noob
+```
+
+百度网盘非会员限速几十 KB/s，6.5GB 基本不可行，只当最后手段。
+
+### 校验下完的文件
+
+```bash
+python - <<'PY'
+import json, struct, sys
+p = "/home/aistudio/models/noob/xxx.safetensors"
+with open(p, "rb") as f:
+    n = struct.unpack("<Q", f.read(8))[0]
+    meta = json.loads(f.read(n))
+print(len([k for k in meta if k != "__metadata__"]), "个张量 — 能解析就是完整的")
+PY
+```
+
+`94_mount_model.sh` 已经内置这个校验，坏文件会被标出来。
+
+---
+
 ## 上传后必做（四条，漏一条就报错）
 
 ```bash
