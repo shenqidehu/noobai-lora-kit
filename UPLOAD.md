@@ -87,29 +87,34 @@ ls /home/aistudio/sd/raw | head
 
 ## 方式 4 · Git clone（脚本类最优，还能一键更新）
 
-### 4.1 本地推到仓库
+### 4.1 仓库已经建好了
 
-```powershell
-cd C:\DSHA1\noobai-lora-kit
-git init
-git add -A
-git commit -m "sdxl lora kit"
-git branch -M main
-git remote add origin https://github.com/<你的账号>/noobai-lora-kit.git
-git push -u origin main
+```
+https://github.com/shenqidehu/noobai-lora-kit
 ```
 
-DSH 里更省事：直接让我用 `repo_publish` 发（GitHub 已连 `shenqidehu`）。
+公开仓库，29 个文件全在里面（含打好的 `noobai-lora-kit.zip`）。
+以后你改本地脚本，我这边重新 push 一次，算力机上 `git pull` 就同步。
 
-### 4.2 算力机上拉
+### 4.2 算力机上一条命令
 
 ```bash
 cd /home/aistudio
-git clone --depth 1 https://github.com/<账号>/noobai-lora-kit.git sd
+git clone --depth 1 https://github.com/shenqidehu/noobai-lora-kit.git sd
 cd sd && ls
+```
 
-# GitHub 慢的话加镜像前缀
-# git clone --depth 1 https://ghfast.top/https://github.com/<账号>/noobai-lora-kit.git sd
+GitHub 在算力机上偶尔很慢，加镜像前缀：
+
+```bash
+cd /home/aistudio
+git clone --depth 1 https://ghfast.top/https://github.com/shenqidehu/noobai-lora-kit.git sd
+```
+
+国内更稳的备选（AtomGit / Gitee 同名仓库，代码一样）：
+
+```bash
+git clone --depth 1 https://gitee.com/<你的账号>/noobai-lora-kit.git sd
 ```
 
 ### 4.3 以后更新
@@ -119,6 +124,18 @@ cd /home/aistudio/sd && git pull
 ```
 
 **这是唯一能"改一次、处处同步"的方式**，脚本迭代频繁时用它。
+注意 `git clone` 会把 zip 也拉下来（97KB，顺手能当备份）。
+
+### 4.4 自己重新推（改了代码之后）
+
+```powershell
+cd C:\DSHA1\noobai-lora-kit
+git add -A
+git commit -m "update"
+git push
+```
+
+或者直接让我用 `repo_publish` 再发一次。
 
 ---
 

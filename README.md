@@ -7,6 +7,7 @@
 00_setup.sh      一次性环境（venv 方案）：venv + torch + sd-scripts + diffusers + 底模
 01_oneclick.sh   一次性环境（平台官方 external-libraries 方案，推荐）
 02_check_persist.sh 验证 external-libraries 是否真的持久化（重启前后各跑一次）
+03_pack.ps1      本地打包成 zip（带 SHA256 校验，Windows）
 10_dataset.py    数据体检 / 重命名 / 建 sd-scripts 目录 / 补 caption
 20_train_lora.sh 训练入口：sd15 | sdxl | noob | noobv（含破甲相关默认值）
 30_infer.py      单张验证：单文件 ckpt / v-pred / LoRA / 破甲负向
@@ -14,6 +15,7 @@
 50_server.py     AI Studio 端常驻 HTTP API（pipeline 常驻显存，出图不再重载 6.5GB）
 60_baidu_api.py  百度云文生图客户端：千帆 v2 / 文心一格 v1 / 任意自定义 HTTP
 notebook_cells.md Notebook 单元格版（照着粘，含六个平台坑）
+UPLOAD.md        五种上传方式详解：分流表、命令、坑表
 dsh-sdxl-kit/    DSH 插件：参数台 + 命令生成 + 云端直连 + 主机探测
 ```
 
