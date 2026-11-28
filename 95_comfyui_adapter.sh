@@ -93,34 +93,69 @@ fi
 # 3. 找能 import torch 的 python（这是整件事的关键）
 # -----------------------------------------------------------------------------
 log "找可用的 python"
-PY_CANDIDATES=(python3 python)
+
+PY_CANDIDATES=()
+add_py() {
+  [ -n "${1:-}" ] && { [ -e "$1" ] || command -v "$1" >/dev/null 2>&1; } && PY_CANDIDATES+=("$1")
+}
+
+# 3.1 PATH 里的
+add_py "$(command -v python3 2>/dev/null)"
+add_py "$(command -v python 2>/dev/null)"
+
+# 3.2 常见 venv / conda 根
 for p in \
-  "$ROOT/venv/bin/python" \
-  "$ROOT/miniconda3/bin/python" \
-  "$ROOT/anaconda3/bin/python" \
-  /opt/conda/bin/python \
-  /usr/local/bin/python3 ; do
-  [ -x "$p" ] && PY_CANDIDATES+=("$p")
+  "$ROOT/venv/bin/python3" "$ROOT/venv/bin/python" \
+  "$ROOT/miniconda3/bin/python3" "$ROOT/anaconda3/bin/python3" \
+  /opt/conda/bin/python3 /usr/local/bin/python3 ; do
+  add_py "$p"
 done
-# ComfyUI 自带便携 python
+
+# 3.3 conda envs（ComfyUI 常装在这里）
+for base in "$ROOT/miniconda3" "$ROOT/anaconda3" /opt/conda; do
+  [ -d "$base/envs" ] || continue
+  while IFS= read -r p; do add_py "$p"; done < <(
+    find "$base/envs" -maxdepth 3 -path "*/bin/python3*" \( -type f -o -type l \) 2>/dev/null | head -10
+  )
+done
+
+# 3.4 ComfyUI 目录内部的 venv / 便携 python
 if [ -n "$COMFY" ]; then
-  while IFS= read -r p; do PY_CANDIDATES+=("$p"); done < <(
-    find "$(dirname "$COMFY")" -maxdepth 3 -type f -name "python3*" -perm -u+x 2>/dev/null | head -5
+  while IFS= read -r p; do add_py "$p"; done < <(
+    find "$COMFY" -maxdepth 4 -path "*/bin/python*" \( -type f -o -type l \) 2>/dev/null | head -10
+  )
+  # 便携版常见的 python_embeded 目录
+  while IFS= read -r p; do add_py "$p"; done < <(
+    find "$COMFY" -maxdepth 3 -name "python*" \( -type f -o -type l \) -perm -u+x 2>/dev/null | head -10
   )
 fi
 
+# 3.5 兜底：扫 $ROOT 下所有 */bin/python*（跳过 data 数据集目录，那里动辄几万个文件）
+while IFS= read -r p; do add_py "$p"; done < <(
+  find "$ROOT" -maxdepth 5 -path "*/bin/python3*" \( -type f -o -type l \) \
+    -not -path "*/data/*" -not -path "*/.cache/*" 2>/dev/null | head -20
+)
+
+# 去重
+if [ "${#PY_CANDIDATES[@]}" -gt 0 ]; then
+  mapfile -t PY_CANDIDATES < <(printf '%s\n' "${PY_CANDIDATES[@]}" | awk 'NF && !seen[$0]++')
+fi
+
+echo "  候选 ${#PY_CANDIDATES[@]} 个，逐个试 import torch"
+
 GOOD_PY=""
 TORCH_INFO=""
-for p in "${PY_CANDIDATES[@]}"; do
-  if ! command -v "$p" >/dev/null 2>&1 && [ ! -x "$p" ]; then
-    continue
-  fi
+TRIED=()
+for p in ${PY_CANDIDATES[@]+"${PY_CANDIDATES[@]}"}; do
+  [ -x "$p" ] || command -v "$p" >/dev/null 2>&1 || continue
   info=$("$p" -c 'import torch,sys;print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "")' 2>/dev/null)
   if [ -n "$info" ]; then
     GOOD_PY="$p"
     TORCH_INFO="$info"
     break
   fi
+  err=$("$p" -c 'import torch' 2>&1 | tail -1 | cut -c1-90)
+  TRIED+=("$p|${err:-无输出}")
 done
 
 if [ -n "$GOOD_PY" ]; then
@@ -128,8 +163,15 @@ if [ -n "$GOOD_PY" ]; then
   echo "  torch : $TORCH_INFO"
 else
   warn "没有任何 python 能 import torch"
-  echo "  先跑： bash $SD_DIR/91_venv_escape.sh"
-  echo "  它建好的 venv 会被本脚本自动发现（$ROOT/venv/bin/python）"
+  echo "  逐个尝试结果："
+  for row in ${TRIED[@]+"${TRIED[@]}"}; do
+    printf '    %-52s %s\n' "${row%%|*}" "${row#*|}"
+  done
+  echo
+  echo "  下一步二选一："
+  echo "    A) bash $SD_DIR/91_venv_escape.sh     # 建干净 venv 绕开 Paddle 拦截"
+  echo "    B) 如果 ComfyUI 自己能跑，说明它有专属 python —— 看它的启动脚本："
+  echo "       ls $COMFY/ ; cat $COMFY/*.sh 2>/dev/null | head -40"
 fi
 
 # -----------------------------------------------------------------------------
