@@ -16,6 +16,7 @@
 40_generate.py   批量出图：seed 网格 + hires fix + Lanczos + PNG 元数据
 50_server.py     AI Studio 端常驻 HTTP API（pipeline 常驻显存，出图不再重载 6.5GB）
 60_baidu_api.py  百度云文生图客户端：千帆 v2 / 文心一格 v1 / 任意自定义 HTTP
+90_doctor.py     环境体检：kernel / GPU 设备 / nvidia-smi / torch / 显存 五层逐级判断
 notebook_cells.md Notebook 单元格版（照着粘，含六个平台坑）
 UPLOAD.md        五种上传方式详解：分流表、命令、坑表
 dsh-sdxl-kit/    DSH 插件：参数台 + 命令生成 + 云端直连 + 主机探测
